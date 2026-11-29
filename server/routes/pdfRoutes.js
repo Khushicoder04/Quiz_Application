@@ -43,12 +43,12 @@ router.post("/upload", upload.single("pdf"), async (req, res) => {
     fs.unlinkSync(req.file.path);
 
     // Generate quiz questions
-    //const questions = generateQuizFromText(result.text);
+
     console.log("\n========== EXTRACTED PDF TEXT ==========\n");
 console.log(result.text.substring(0, 5000));
 console.log("\n========== END PDF TEXT ==========\n");
 
-const questions = generateQuizFromText(result.text);
+const questions = await generateQuizFromText(result.text);
 
 console.log("========== GENERATED QUESTIONS ==========");
 console.log(JSON.stringify(questions, null, 2));

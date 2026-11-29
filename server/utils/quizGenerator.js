@@ -1,121 +1,185 @@
-const shuffleArray = (array) => {
-  const shuffled = [...array];
+const { GoogleGenAI } = require("@google/genai");
 
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+});
 
-    [shuffled[i], shuffled[j]] = [
-      shuffled[j],
-      shuffled[i],
-    ];
-  }
-
-  return shuffled;
-};
-
-const cleanText = (text) => {
-  return text
-    .replace(/\r/g, " ")
-    .replace(/\n+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-};
-
-const splitIntoSentences = (text) => {
-  return text
-    .split(/(?<=[.!?])\s+/)
-    .map((sentence) => sentence.trim())
-    .filter(
-      (sentence) =>
-        sentence.length >= 40 &&
-        sentence.length <= 300
-    );
-};
-
-const generateQuizFromText = (text) => {
+const generateQuizFromText = async (text) => {
   if (!text || !text.trim()) {
     return [];
   }
 
-  const cleanedText = cleanText(text);
+  const cleanedText = text
+    .replace(/\r/g, " ")
+    .replace(/\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
   if (cleanedText.length < 100) {
     return [];
   }
 
-  const sentences = splitIntoSentences(cleanedText);
+  const prompt = `
+You are an expert educational quiz generator.
 
-  if (sentences.length < 4) {
+Create a high-quality multiple-choice quiz ONLY from the
+information contained in the provided document.
+
+IMPORTANT RULES:
+
+1. Generate exactly 5 questions.
+2. Every question must be directly answerable from the document.
+3. Do NOT use outside knowledge.
+4. Do NOT invent facts.
+5. Each question must have exactly 4 options.
+6. Exactly ONE option must be correct.
+7. The three incorrect options must be plausible but clearly incorrect
+   according to the document.
+8. Do NOT use entire paragraphs as options.
+9. Options should be short and meaningful.
+10. Avoid questions like:
+    "Which statement is supported by the document?"
+11. Instead, ask specific questions about concepts, facts, definitions,
+    relationships, processes, examples, or important details found in
+    the document.
+12. Include a clear explanation for every correct answer.
+13. The correctAnswer must exactly match one of the four options.
+14. Do not use markdown.
+15. Return ONLY valid JSON.
+
+Return this exact structure:
+
+{
+  "questions": [
+    {
+      "question": "Question text",
+      "options": [
+        "Option A",
+        "Option B",
+        "Option C",
+        "Option D"
+      ],
+      "correctAnswer": "Exactly one option",
+      "explanation": "Why this answer is correct according to the document"
+    }
+  ]
+}
+
+DOCUMENT CONTENT:
+
+${cleanedText}
+`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-3.8-flash",
+
+      contents: prompt,
+
+      config: {
+        responseMimeType: "application/json",
+
+        responseSchema: {
+          type: "object",
+
+          properties: {
+            questions: {
+              type: "array",
+
+              items: {
+                type: "object",
+
+                properties: {
+                  question: {
+                    type: "string",
+                  },
+
+                  options: {
+                    type: "array",
+
+                    items: {
+                      type: "string",
+                    },
+                  },
+
+                  correctAnswer: {
+                    type: "string",
+                  },
+
+                  explanation: {
+                    type: "string",
+                  },
+                },
+
+                required: [
+                  "question",
+                  "options",
+                  "correctAnswer",
+                  "explanation",
+                ],
+              },
+            },
+          },
+
+          required: ["questions"],
+        },
+      },
+    });
+
+    const result = JSON.parse(response.text);
+
+    if (
+      !result.questions ||
+      !Array.isArray(result.questions)
+    ) {
+      return [];
+    }
+
+    const validQuestions = result.questions.filter(
+      (question) => {
+        if (
+          !question.question ||
+          !question.options ||
+          !Array.isArray(question.options) ||
+          question.options.length !== 4 ||
+          !question.correctAnswer ||
+          !question.explanation
+        ) {
+          return false;
+        }
+
+        const correctAnswerExists =
+          question.options.includes(
+            question.correctAnswer
+          );
+
+        if (!correctAnswerExists) {
+          return false;
+        }
+
+        const uniqueOptions = new Set(
+          question.options.map((option) =>
+            option.trim().toLowerCase()
+          )
+        );
+
+        if (uniqueOptions.size !== 4) {
+          return false;
+        }
+
+        return true;
+      }
+    );
+
+    return validQuestions.slice(0, 5);
+  } catch (error) {
+    console.error(
+      "Gemini quiz generation error:",
+      error.message
+    );
+
     return [];
   }
-
-  const questions = [];
-
-  for (
-    let i = 0;
-    i < sentences.length && questions.length < 10;
-    i++
-  ) {
-    const sentence = sentences[i];
-
-    /*
-      Try to create a question from the sentence.
-
-      Example:
-      "Java is an object-oriented programming language."
-
-      Becomes:
-      "Which statement is supported by the uploaded document?"
-    */
-
-    const correctAnswer = sentence;
-
-    const distractors = [];
-
-    for (let j = 0; j < sentences.length; j++) {
-      if (i === j) {
-        continue;
-      }
-
-      const candidate = sentences[j];
-
-      if (
-        candidate.toLowerCase() !==
-          correctAnswer.toLowerCase() &&
-        candidate.length >= 40 &&
-        candidate.length <= 300
-      ) {
-        distractors.push(candidate);
-      }
-
-      if (distractors.length === 3) {
-        break;
-      }
-    }
-
-    if (distractors.length < 3) {
-      continue;
-    }
-
-    const options = shuffleArray([
-      correctAnswer,
-      ...distractors,
-    ]);
-
-    questions.push({
-      question:
-        "Which statement is supported by the uploaded document?",
-
-      options,
-
-      correctAnswer,
-
-      explanation:
-        "This answer is directly supported by the content extracted from the uploaded PDF.",
-    });
-  }
-
-  return questions;
 };
 
 module.exports = generateQuizFromText;
