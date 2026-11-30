@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
 import { loginUser } from "../services/api";
 
 function Login() {
@@ -29,6 +30,46 @@ function Login() {
       setLoading(false);
     }
   };
+
+ const handleGoogleLogin = async (credentialResponse) => {
+  setError("");
+  setLoading(true);
+
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_URL}/api/auth/google`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          credential: credentialResponse.credential,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Google login failed"
+      );
+    }
+
+    localStorage.setItem("token", data.token);
+    localStorage.setItem(
+      "user",
+      JSON.stringify(data.user)
+    );
+
+    navigate("/dashboard");
+  } catch (error) {
+    setError(error.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4">
@@ -97,6 +138,28 @@ function Login() {
             </button>
 
           </form>
+
+          <div className="my-6 flex items-center gap-3">
+            <div className="h-px flex-1 bg-slate-700"></div>
+
+            <span className="text-xs text-slate-500">
+              OR
+            </span>
+
+            <div className="h-px flex-1 bg-slate-700"></div>
+          </div>
+
+          <div className="flex justify-center">
+            <GoogleLogin
+              onSuccess={handleGoogleLogin}
+              onError={() => {
+                setError("Google login failed. Please try again.");
+              }}
+              theme="filled_black"
+              size="large"
+              width="100%"
+            />
+          </div>
 
           <p className="text-center text-slate-400 text-sm mt-6">
             Don't have an account?{" "}
