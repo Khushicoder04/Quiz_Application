@@ -11,6 +11,7 @@ const quizRoutes = require("./routes/quizRoutes");
 const pdfRoutes = require("./routes/pdfRoutes");
 const attemptRoutes = require("./routes/attemptRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+const googleAuthRoutes = require("./routes/googleAuthRoutes");
 
 dotenv.config();
 
@@ -32,6 +33,7 @@ app.use("/api/quizzes", quizRoutes);
 app.use("/api/pdf", pdfRoutes);
 app.use("/api/attempts", attemptRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/auth", googleAuthRoutes);
 
 // Test Route
 app.get("/", (req, res) => {
