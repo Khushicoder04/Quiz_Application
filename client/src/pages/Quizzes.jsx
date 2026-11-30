@@ -10,6 +10,10 @@ import {
   Loader2,
 } from "lucide-react";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  "https://quiz-application-ulna.onrender.com";
+
 function Quizzes() {
   const [quizzes, setQuizzes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,8 +29,10 @@ function Quizzes() {
       setLoading(true);
 
       try {
+        // Quizzes are global.
+        // Every logged-in user can access the same available quizzes.
         const response = await fetch(
-          "http://localhost:5000/api/quizzes"
+          `${API_BASE_URL}/api/quizzes`
         );
 
         const data = await response.json();
@@ -37,6 +43,8 @@ function Quizzes() {
           );
         }
 
+        // Filter only by category when a category was selected.
+        // There is NO user-based filtering here.
         if (selectedCategory) {
           const filteredQuizzes = data.filter(
             (quiz) =>
@@ -114,7 +122,7 @@ function Quizzes() {
           </p>
         </div>
 
-        {/* PDF Generator - only on All Quizzes */}
+        {/* PDF Generator */}
         {!selectedCategory && (
           <div
             onClick={() => navigate("/pdf-quiz")}
