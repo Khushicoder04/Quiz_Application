@@ -7,6 +7,7 @@ import {
   Clock,
   ArrowRight,
   LogOut,
+  ShieldCheck,
 } from "lucide-react";
 
 function Dashboard() {
@@ -35,7 +36,7 @@ const [stats, setStats] = useState({
   const fetchDashboardStats = async () => {
     try {
       const response = await fetch(
-        `http://localhost:5000/api/dashboard/${loggedInUser.id}`
+        `https://quiz-application-ulna.onrender.com/api/dashboard/${loggedInUser.id}`
       );
 
       const data = await response.json();
@@ -292,6 +293,42 @@ const [stats, setStats] = useState({
 
   </div>
 
+</section>
+
+{/* Security Section */}
+<section className="mt-6">
+  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8">
+
+    <div className="flex items-center justify-between gap-6">
+
+      <div className="flex items-center gap-4">
+
+        <div className="w-12 h-12 rounded-xl bg-green-500/10 text-green-400 flex items-center justify-center">
+          <ShieldCheck size={25} />
+        </div>
+
+        <div>
+          <h3 className="text-xl font-bold">
+            Security
+          </h3>
+
+          <p className="text-slate-400 text-sm mt-1">
+            Protect your account with Two-Factor Authentication.
+          </p>
+        </div>
+
+      </div>
+
+      <button
+        onClick={() => navigate("/2fa-setup")}
+        className="px-5 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl font-semibold cursor-pointer transition"
+      >
+        Manage 2FA
+      </button>
+
+    </div>
+
+  </div>
 </section>
 
       </main>
