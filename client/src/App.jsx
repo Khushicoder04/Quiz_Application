@@ -13,6 +13,7 @@ import Quizzes from "./pages/Quizzes";
 import Quiz from "./pages/Quiz";
 import QuizResult from "./pages/QuizResult";
 import QuizCategories from "./pages/QuizCategories";
+import TwoFactorSetup from "./pages/TwoFactorSetup";
 
 function App() {
   return (
@@ -65,6 +66,11 @@ function App() {
 <Route
   path="/quiz-categories"
   element={<QuizCategories />}
+/>
+
+<Route
+  path="/2fa-setup"
+  element={<TwoFactorSetup />}
 />
 
       </Routes>
